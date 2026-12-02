@@ -43,6 +43,7 @@ int main ()
     */
     constexpr float c_BallRadius = 10.f;
     constexpr float c_BallSpeed = 500.f;
+    // TODO(siqek): ball should increase its speed along the play
 
     Vector2 ballCenter{
         .x = c_WindowWidth / 2.f,
@@ -50,11 +51,19 @@ int main ()
     };
     Vector2 ballDirection{ .x = 1.f, .y = 0.f };
 
+    const auto randomRotateVector2 = [](Vector2 vec, int minAngelDeg, int maxAngleDeg) -> Vector2
+    {
+        // Ensure which angle is smaller
+        const int minDeg = std::min(minAngelDeg, maxAngleDeg);
+        const int maxDeg = std::max(minAngelDeg, maxAngleDeg);
+
+        const float angleDeg = minDeg + std::rand() % (maxDeg - minDeg + 1);
+        const float angleRad = angleDeg * DEG2RAD;
+        return Vector2Rotate(vec, angleRad);
+    };
+
     constexpr int c_MaxInitialAngleDeg = 15;
-    // Get random angle value from -15 deg up to +30 deg for ball direction.
-    const float angleDeg = (-c_MaxInitialAngleDeg + std::rand() % (c_MaxInitialAngleDeg * 2 + 1));
-    const float angleRad = angleDeg * DEG2RAD;
-    ballDirection = Vector2Rotate(ballDirection, angleRad);
+    ballDirection = randomRotateVector2(ballDirection, -c_MaxInitialAngleDeg, c_MaxInitialAngleDeg);
 
     /*
     * ----- Init score counters -----
@@ -123,6 +132,7 @@ int main ()
                 if (isHittingPaddle)
                 {
                     // TODO(siqek): reflect and rotate from -x to x angle
+                    constexpr int c_MaxReflectionAngleDeg = 45;
 
                     // Reflect the ball's horizontal direction.
                     ballDirection.x *= -1;
@@ -180,25 +190,22 @@ int main ()
                 .y = 0.f
             };
 
-            // Get random angle value from -15 deg up to +30 deg for ball direction.
-            const float angleDeg = (-c_MaxInitialAngleDeg + std::rand() % (c_MaxInitialAngleDeg * 2 + 1));
-            const float angleRad = angleDeg * DEG2RAD;
-            ballDirection = Vector2Rotate(ballDirection, angleRad);
+            ballDirection = randomRotateVector2(ballDirection, -c_MaxInitialAngleDeg, c_MaxInitialAngleDeg);
         };
 
         if (ballCenter.x < 0.f)
         {
             resolvePaddleVerticalWallCollision();
 
-            ++enemyScore;
-            enemyScoreText = std::to_string(enemyScore);
+            ++playerScore;
+            playerScoreText = std::to_string(playerScore);
         }
         else if (ballCenter.x > c_WindowWidth)
         {
             resolvePaddleVerticalWallCollision();
 
-            ++playerScore;
-            playerScoreText = std::to_string(playerScore);
+            ++enemyScore;
+            enemyScoreText = std::to_string(enemyScore);
         }
 
         /*
