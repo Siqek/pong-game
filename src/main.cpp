@@ -127,18 +127,35 @@ int main ()
                 const float y0 = ballCenter.y;
                 const float y = a * (x - x0) + y0;
 
+                const float padTopY = paddle.y - c_BallRadius;
+                const float padBottomY = paddle.y + c_PaddleHeight + c_BallRadius;
+
                 // Check if the ball intersects the paddle.
-                const bool isHittingPaddle = y >= paddle.y - c_BallRadius && y <= paddle.y + c_PaddleHeight + c_BallRadius;
+                const bool isHittingPaddle = y >= padTopY && y <= padBottomY;
                 if (isHittingPaddle)
                 {
-                    // TODO(siqek): reflect and rotate from -x to x angle
-                    constexpr int c_MaxReflectionAngleDeg = 45;
+                    constexpr int c_MaxReflectionAngleDeg = 60;
 
-                    // Reflect the ball's horizontal direction.
-                    ballDirection.x *= -1;
+                    ballDirection.x = 1.f - isBallHeadingRight * 2.f;
+                    ballDirection.y = 0.f;
+
+                    const float normalizedHitPosition = (y - padTopY) / (padBottomY - padTopY);
+                    float ang = -c_MaxReflectionAngleDeg + normalizedHitPosition * 2.f * c_MaxReflectionAngleDeg;
+                    if (isBallHeadingRight)
+                    {
+                        ang *= -1.f;
+                    }
+
+                    ballDirection = Vector2Rotate(ballDirection, ang * DEG2RAD);
+
+                    const float remainingMoveLen = Vector2Length(Vector2{
+                        .x = x - ballDest.x,
+                        .y = y - ballDest.y
+                    });
 
                     // Reflect the destination across the paddle's face.
-                    ballDest.x = 2.f * paddleCollisionBound - ballDest.x;
+                    ballDest.x = x + ballDirection.x * remainingMoveLen;
+                    ballDest.y = y + ballDirection.y * remainingMoveLen;
                 }
             }
         };
